@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Caza Ratones - Edición Completa</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            background-color: #1e272e;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 820px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        #hud {
+            width: 100%;
+            max-width: 800px;
+            background: #2f3640;
+            border: 3px solid #353b48;
+            border-bottom: none;
+            border-radius: 10px 10px 0 0;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-weight: bold;
+            font-size: 0.95rem;
+        }
+        .hud-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge {
+            background: #1e272e;
+            padding: 4px 10px;
+            border-radius: 6px;
+            color: #fbc531;
+        }
+        .p1-badge {
+            color: #f39c12;
+            border: 1px solid #f39c12;
+        }
+        .p2-badge {
+            color: #74b9ff;
+            border: 1px solid #74b9ff;
+        }
+        .timer-danger {
+            color: #ff4757 !important;
+            animation: pulse 0.8s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        canvas {
+            background-color: #f5f6fa;
+            border: 4px solid #2d3436;
+            border-radius: 0 0 10px 10px;
+            width: 100%;
+            max-width: 800px;
+            height: auto;
+            display: block;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+        }
+        #overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(30, 39, 46, 0.96);
+            border: 3px solid #fbc531;
+            border-radius: 14px;
+            padding: 22px 28px;
+            text-align: center;
+            max-width: 92%;
+            width: 500px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.75);
+            z-index: 10;
+        }
+        #overlay h1 {
+            color: #fbc531;
+            font-size: 1.85rem;
+            margin-bottom: 8px;
+        }
+        #overlay p {
+            color: #dcdde1;
+            font-size: 0.92rem;
+            line-height: 1.45;
+            margin-bottom: 14px;
+        }
+        .legend-box {
+            background: rgba(0, 0, 0, 0.35);
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin-bottom: 14px;
+            font-size: 0.82rem;
+            color: #f5f6fa;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 5px 10px;
+            text-align: left;
+        }
+        .mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            margin-top: 8px;
+        }
+        .btn {
+            background: #e1b12c;
+            color: #1e272e;
+            border: none;
+            padding: 11px 22px;
+            font-size: 1.02rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+        .btn:hover {
+            background: #fbc531;
+            transform: scale(1.03);
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn-vs-ai {
+            background: #3498db;
+            color: #ffffff;
+        }
+        .btn-vs-ai:hover {
+            background: #5dade2;
+        }
+        .btn-vs-p2 {
+            background: #2ecc71;
+            color: #1e272e;
+        }
+        .btn-vs-p2:hover {
+            background: #58d68d;
+        }
+        .btn-secondary {
+            background: #57606f;
+            color: #ffffff;
+            font-size: 0.95rem;
+            padding: 9px 18px;
+        }
+        .btn-secondary:hover {
+            background: #747d8c;
+        }
+        #controls-hint {
+            margin-top: 8px;
+            font-size: 0.83rem;
+            color: #a4b0be;
+            text-align: center;
+        }
+        .room-selector {
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        .room-selector select {
+            background: #2f3640;
+            color: #fbc531;
+            border: 1px solid #fbc531;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #mobile-controls {
+            display: none;
+            width: 100%;
+            max-width: 800px;
+            margin-top: 12px;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 15px;
+        }
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 48px);
+            grid-template-rows: repeat(3, 48px);
+            gap: 4px;
+        }
+        .dpad-btn, .dash-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+        .dpad-btn:active, .dash-btn:active {
+            background: rgba(251, 197, 49, 0.5);
+        }
+        .dash-btn {
+            width: 85px;
+            height: 85px;
+            border-radius: 50%;
+            background: rgba(232, 65, 24, 0.35);
+            border-color: #e84118;
+            font-size: 0.95rem;
+        }
+        @media (max-width: 768px) {
+            #mobile-controls { display: flex; }
+            #controls-hint { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <div id="hud">
+        <div class="hud-item">🏠 <span id="room-name" class="badge">Nivel 1: Cocina</span></div>
+        <div class="hud-item" id="hud-middle">🐭 Ratones: <span id="mice-count" class="badge">0 / 5</span></div>
+        <div class="hud-item">⏱️ Tiempo: <span id="timer-display" class="badge">02:00</span></div>
+        <div class="hud-item" id="hud-scores">
+            🟠 J1: <span id="score-p1" class="badge p1-badge">0</span>
+        </div>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="520"></canvas>
+
+    <div id="overlay">
+        <h1 id="overlay-title">🐱 Caza Ratones</h1>
+        <p id="overlay-desc">
+            Atrapa ratones de distintos colores, aprovecha los ovillos de lana y esquiva las ratoneras.
+        </p>
+
+        <div id="legend-box" class="legend-box">
+            <div>🐭 Común: <b>+100 pts</b></div>
+            <div>🪤 Ratonera: <b>Aturde 2s</b></div>
+            <div>🟦 Veloz: <b>+200 pts</b></div>
+            <div>🧶 Ovillo: <b>Turbo + Dash</b></div>
+            <div>👑 Dorado: <b>+350 pts</b></div>
+            <div>💧 Charco: <b>Frena paso</b></div>
+        </div>
+
+        <div id="room-select-box" class="room-selector">
+            <label for="vs-room-select">Escenario VS:</label>
+            <select id="vs-room-select">
+                <option value="0">🍳 Cocina</option>
+                <option value="1">🛋️ Sala de Estar</option>
+                <option value="2">🛏️ Dormitorio</option>
+                <option value="3">🗑️ Callejón / Patio</option>
+            </select>
+        </div>
+
+        <div id="menu-buttons" class="mode-buttons">
+            <button class="btn" onclick="startMode('SOLO')">👤 1 Jugador (Niveles)</button>
+            <button class="btn btn-vs-ai" onclick="startMode('VS_AI')">🤖 VS Gato IA (01:30)</button>
+            <button class="btn btn-vs-p2" onclick="startMode('VS_2P')">👥 VS 2 Jugadores (01:30)</button>
+        </div>
+    </div>
+
+    <div id="controls-hint">
+        <b>Gato Naranja (J1):</b> W A S D + Espacio &nbsp;|&nbsp; <b>Gato Gris/Azul (J2):</b> Flechas + Enter &nbsp;|&nbsp; Pausa: <b>P</b>
+    </div>
+
+    <div id="mobile-controls">
+        <div class="dpad">
+            <div></div>
+            <button class="dpad-btn" data-key="KeyW">▲</button>
+            <div></div>
+            <button class="dpad-btn" data-key="KeyA">◀</button>
+            <div></div>
+            <button class="dpad-btn" data-key="KeyD">▶</button>
+            <div></div>
+            <button class="dpad-btn" data-key="KeyS">▼</button>
+            <div></div>
+        </div>
+        <button class="dash-btn" id="mobile-dash">IMPULSO</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const roomNameEl = document.getElementById('room-name');
+    const hudMiddleEl = document.getElementById('hud-middle');
+    const timerDisplayEl = document.getElementById('timer-display');
+    const hudScoresEl = document.getElementById('hud-scores');
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const legendBox = document.getElementById('legend-box');
+    const menuButtons = document.getElementById('menu-buttons');
+    const roomSelectBox = document.getElementById('room-select-box');
+    const vsRoomSelect = document.getElementById('vs-room-select');
+    const controlsHintEl = document.getElementById('controls-hint');
+
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function playSound(type) {
+        if (!audioCtx) audioCtx = new AudioContext();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'catch') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+            osc.start(now);
+            osc.stop(now + 0.14);
+        } else if (type === 'catch_gold') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(660, now);
+            osc.frequency.setValueAtTime(880, now + 0.08);
+            osc.frequency.setValueAtTime(1180, now + 0.16);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.28);
+        } else if (type === 'trap') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.exponentialRampToValueAtTime(65, now + 0.25);
+            gain.gain.setValueAtTime(0.24, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.27);
+            osc.start(now);
+            osc.stop(now + 0.27);
+        } else if (type === 'yarn') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(380, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.18);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } else if (type === 'dash') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(80, now + 0.15);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.16);
+        } else if (type === 'levelup') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554, now + 0.1);
+            osc.frequency.setValueAtTime(659, now + 0.2);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+            osc.start(now);
+            osc.stop(now + 0.4);
+        } else if (type === 'gameover') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.linearRampToValueAtTime(110, now + 0.5);
+            gain.gain.setValueAtTime(0.2, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.52);
+            osc.start(now);
+            osc.stop(now + 0.52);
+        }
+    }
+
+    const ROOM_TEMPLATES = [
+        {
+            name: "Cocina",
+            floorType: "tiles",
+            floorColor1: "#f7f1e3",
+            floorColor2: "#e8dec8",
+            wallBorder: "#b2bec3",
+            tileSize: 40,
+            puddles: [],
+            obstacles: [
+                { x: 0, y: 0, w: 260, h: 58, color: "#0097e6", accent: "#dcdde1", type: "stove", label: "Cocina" },
+                { x: 540, y: 0, w: 260, h: 58, color: "#7f8fa6", accent: "#bdc3c7", type: "sink", label: "Fregadero" },
+                { x: 290, y: 195, w: 220, h: 115, color: "#c28840", accent: "#e74c3c", type: "dining", label: "Comedor" },
+                { x: 60, y: 380, w: 120, h: 80, color: "#95a5a6", accent: "#ecf0f1", type: "counter", label: "Isla" },
+                { x: 620, y: 380, w: 120, h: 80, color: "#a67c52", accent: "#7f8fa6", type: "counter", label: "Alacena" }
+            ]
+        },
+        {
+            name: "Sala de Estar",
+            floorType: "wood",
+            floorColor1: "#d8b482",
+            floorColor2: "#cba36d",
+            wallBorder: "#8e735b",
+            tileSize: 44,
+            puddles: [],
+            obstacles: [
+                { x: 140, y: 85, w: 210, h: 78, color: "#c0392b", accent: "#e74c3c", type: "sofa", label: "Sofá" },
+                { x: 175, y: 215, w: 140, h: 72, color: "#f1f2f6", accent: "#b8864b", type: "rug", label: "Mesa Centro" },
+                { x: 530, y: 105, w: 82, h: 210, color: "#2980b9", accent: "#5dade2", type: "sofa_v", label: "Sillón" },
+                { x: 110, y: 390, w: 180, h: 56, color: "#6d4c41", accent: "#2f3640", type: "tv", label: "Mueble TV" },
+                { x: 500, y: 395, w: 190, h: 62, color: "#78e08f", accent: "#218c74", type: "plant", label: "Zona Verde" }
+            ]
+        },
+        {
+            name: "Dormitorio",
+            floorType: "wood",
+            floorColor1: "#dec19b",
+            floorColor2: "#cfa97a",
+            wallBorder: "#7d6b7d",
+            tileSize: 45,
+            puddles: [],
+            obstacles: [
+                { x: 280, y: 28, w: 240, h: 168, color: "#16a085", accent: "#ffffff", type: "bed", label: "Cama" },
+                { x: 195, y: 35, w: 65, h: 55, color: "#a67c52", accent: "#f39c12", type: "nightstand", label: "Velador" },
+                { x: 540, y: 35, w: 65, h: 55, color: "#a67c52", accent: "#f39c12", type: "nightstand", label: "Velador" },
+                { x: 60, y: 260, w: 85, h: 190, color: "#8d6e63", accent: "#5d4037", type: "closet", label: "Armario" },
+                { x: 560, y: 320, w: 180, h: 80, color: "#b5835a", accent: "#34495e", type: "desk", label: "Escritorio" }
+            ]
+        },
+        {
+            name: "Callejón / Patio",
+            floorType: "cobble",
+            floorColor1: "#7f8c8d",
+            floorColor2: "#707b7c",
+            wallBorder: "#922b21",
+            tileSize: 40,
+            puddles: [
+                { x: 400, y: 355, rx: 46, ry: 26 }
+            ],
+            obstacles: [
+                { x: 75, y: 65, w: 64, h: 64, color: "#27ae60", accent: "#2ecc71", type: "trashcan", label: "Basurero" },
+                { x: 655, y: 75, w: 64, h: 64, color: "#2980b9", accent: "#3498db", type: "trashcan", label: "Basurero" },
+                { x: 315, y: 165, w: 170, h: 95, color: "#b9770e", accent: "#f39c12", type: "crates", label: "Cajas Madera" },
+                { x: 95, y: 355, w: 115, h: 75, color: "#566573", accent: "#aeb6bf", type: "dumpster", label: "Contenedor" },
+                { x: 590, y: 345, w: 115, h: 80, color: "#a04000", accent: "#dc7633", type: "crates", label: "Palets" }
+            ]
+        }
+    ];
+
+    const MOUSE_VARIANTS = {
+        normal: {
+            label: "Común",
+            bodyColor: "#a89984",
+            panicColor: "#d35400",
+            earColor: "#f8a5c2",
+            points: 100,
+            speedMult: 1.0,
+            radius: 10
+        },
+        speedy: {
+            label: "Veloz",
+            bodyColor: "#3498db",
+            panicColor: "#2980b9",
+            earColor: "#a29bfe",
+            points: 200,
+            speedMult: 1.38,
+            radius: 9.5
+        },
+        golden: {
+            label: "Dorado",
+            bodyColor: "#f1c40f",
+            panicColor: "#f39c12",
+            earColor: "#ffeaa7",
+            points: 350,
+            speedMult: 1.25,
+            radius: 10.5
+        }
+    };
+
+    let gameMode = 'SOLO';
+    let gameState = 'MENU';
+    let level = 1;
+    let timeRemaining = 120;
+    let targetMice = 5;
+    let caughtMiceTotal = 0;
+    let currentRoom = ROOM_TEMPLATES[0];
+    let lastTimestamp = 0;
+    let particles = [];
+    let floatingTexts = [];
+    let mice = [];
+    let traps = [];
+    let items = [];
+    let itemSpawnTimer = 0;
+    const keys = {};
+
+    function createCat(id, name, preset, x, y) {
+        const palettes = {
+            orange: {
+                fur: "#f39c12",
+                stripe: "#b35400",
+                belly: "#fff8eb",
+                earInner: "#ff9ff3",
+                eye: "#2ecc71",
+                dash: "#ffeaa7"
+            },
+            greyBlue: {
+                fur: "#7f8fa6",
+                stripe: "#353b48",
+                belly: "#f5f6fa",
+                earInner: "#f8a5c2",
+                eye: "#f1c40f",
+                dash: "#82ccdd"
+            }
+        };
+        const pal = palettes[preset] || palettes.orange;
+
+        return {
+            id,
+            name,
+            pal,
+            x,
+            y,
+            radius: 17,
+            baseSpeed: 230,
+            dashSpeed: 520,
+            angle: -Math.PI / 2,
+            dashTime: 0,
+            dashCooldown: 0,
+            stunTimer: 0,
+            boostTimer: 0,
+            slowed: false,
+            tailPhase: 0,
+            score: 0,
+            caught: 0,
+            // Variables anti-bug para IA
+            aiMoveAngle: -Math.PI / 2,
+            aiRetargetTimer: 0,
+            aiStuckTimer: 0,
+            aiOscillateTimer: 0,
+            aiLastDirX: 0,
+            aiLastDirY: 0,
+            aiLastX: x,
+            aiLastY: y,
+            aiWanderAngle: 0
+        };
+    }
+
+    let cats = [];
+
+    window.addEventListener('keydown', (e) => {
+        keys[e.code] = true;
+        if (gameState === 'PLAYING') {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (cats[0]) triggerDash(cats[0]);
+            }
+            if ((e.code === 'Enter' || e.code === 'ShiftRight') && gameMode === 'VS_2P') {
+                e.preventDefault();
+                if (cats[1]) triggerDash(cats[1]);
+            }
+        }
+        if (e.code === 'KeyP' && (gameState === 'PLAYING' || gameState === 'PAUSED')) {
+            togglePause();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+    });
+
+    document.querySelectorAll('.dpad-btn').forEach(btn => {
+        const key = btn.getAttribute('data-key');
+        btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; });
+        btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; });
+    });
+    document.getElementById('mobile-dash').addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (gameState === 'PLAYING' && cats[0]) triggerDash(cats[0]);
+    });
+
+    function triggerDash(catObj) {
+        if (catObj.stunTimer > 0) return;
+        if (catObj.dashCooldown <= 0 && catObj.dashTime <= 0) {
+            catObj.dashTime = 0.18;
+            catObj.dashCooldown = 1.25;
+            playSound('dash');
+            spawnParticles(catObj.x, catObj.y, catObj.pal.dash, 8);
+        }
+    }
+
+    function addFloatingText(x, y, text, color) {
+        floatingTexts.push({
+            x,
+            y,
+            text,
+            color,
+            life: 0.9,
+            maxLife: 0.9
+        });
+    }
+
+    function showMainMenu() {
+        gameState = 'MENU';
+        overlayTitle.textContent = "🐱 Caza Ratones";
+        overlayDesc.innerHTML = `
+            Atrapa ratones de distintos colores, aprovecha los ovillos de lana y esquiva las ratoneras.
+        `;
+        legendBox.style.display = 'grid';
+        roomSelectBox.style.display = 'flex';
+        menuButtons.innerHTML = `
+            <button class="btn" onclick="startMode('SOLO')">👤 1 Jugador (Niveles)</button>
+            <button class="btn btn-vs-ai" onclick="startMode('VS_AI')">🤖 VS Gato IA (01:30)</button>
+            <button class="btn btn-vs-p2" onclick="startMode('VS_2P')">👥 VS 2 Jugadores (01:30)</button>
+        `;
+        overlay.style.display = 'block';
+    }
+
+    function togglePause() {
+        if (gameState === 'PLAYING') {
+            gameState = 'PAUSED';
+            overlayTitle.textContent = "⏸️ Juego Pausado";
+            overlayDesc.innerHTML = "Presiona <b>P</b> o elige una opción.";
+            legendBox.style.display = 'none';
+            roomSelectBox.style.display = 'none';
+            menuButtons.innerHTML = `
+                <button class="btn" onclick="togglePause()">▶️ Continuar</button>
+                <button class="btn btn-secondary" onclick="showMainMenu()">🏠 Menú Principal</button>
+            `;
+            overlay.style.display = 'block';
+        } else if (gameState === 'PAUSED') {
+            gameState = 'PLAYING';
+            overlay.style.display = 'none';
+            lastTimestamp = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+    }
+
+    function resolveObstacleCollisions(entity) {
+        const margin = entity.radius + 6;
+        if (entity.x < margin) { entity.x = margin; if (entity.vx) entity.vx *= -1; }
+        if (entity.x > canvas.width - margin) { entity.x = canvas.width - margin; if (entity.vx) entity.vx *= -1; }
+        if (entity.y < margin) { entity.y = margin; if (entity.vy) entity.vy *= -1; }
+        if (entity.y > canvas.height - margin) { entity.y = canvas.height - margin; if (entity.vy) entity.vy *= -1; }
+
+        for (const obs of currentRoom.obstacles) {
+            const closestX = Math.max(obs.x, Math.min(entity.x, obs.x + obs.w));
+            const closestY = Math.max(obs.y, Math.min(entity.y, obs.y + obs.h));
+            const dx = entity.x - closestX;
+            const dy = entity.y - closestY;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < entity.radius * entity.radius) {
+                const dist = Math.sqrt(distSq) || 0.01;
+                const overlap = entity.radius - dist;
+                const nx = dx / dist;
+                const ny = dy / dist;
+
+                entity.x += nx * overlap;
+                entity.y += ny * overlap;
+
+                if (entity.vx !== undefined) {
+                    const dot = entity.vx * nx + entity.vy * ny;
+                    entity.vx -= 2 * dot * nx;
+                    entity.vy -= 2 * dot * ny;
+                }
+            }
+        }
+    }
+
+    function isPositionFree(x, y, radius) {
+        if (x < radius + 18 || x > canvas.width - radius - 18 ||
+            y < radius + 18 || y > canvas.height - radius - 18) return false;
+
+        for (const obs of currentRoom.obstacles) {
+            if (x + radius > obs.x - 10 && x - radius < obs.x + obs.w + 10 &&
+                y + radius > obs.y - 10 && y - radius < obs.y + obs.h + 10) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function findFreeSpot(radius, minCatDist = 110) {
+        let x, y, tries = 0;
+        do {
+            x = 45 + Math.random() * (canvas.width - 90);
+            y = 45 + Math.random() * (canvas.height - 90);
+            tries++;
+            const tooCloseToCat = cats.some(c => Math.hypot(x - c.x, y - c.y) < minCatDist);
+            const tooCloseToTrap = traps.some(t => Math.hypot(x - t.x, y - t.y) < 55);
+            if (isPositionFree(x, y, radius) && !tooCloseToCat && !tooCloseToTrap) {
+                return { x, y };
+            }
+        } while (tries < 120);
+        return { x: 400, y: 260 };
+    }
+
+    function chooseMouseVariant() {
+        const roll = Math.random();
+        if (roll < 0.16) return 'golden';
+        if (roll < 0.44) return 'speedy';
+        return 'normal';
+    }
+
+    function spawnSingleMouse(baseSpeed) {
+        const variantKey = chooseMouseVariant();
+        const variant = MOUSE_VARIANTS[variantKey];
+        const spot = findFreeSpot(variant.radius + 2, 140);
+
+        const angle = Math.random() * Math.PI * 2;
+        const speed = baseSpeed * variant.speedMult * (0.9 + Math.random() * 0.25);
+
+        mice.push({
+            x: spot.x,
+            y: spot.y,
+            variantKey,
+            variant,
+            radius: variant.radius,
+            speed,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            changeDirTimer: 0.5 + Math.random() * 1.5,
+            panicking: false
+        });
+    }
+
+    function spawnTrap() {
+        const spot = findFreeSpot(14, 125);
+        traps.push({
+            x: spot.x,
+            y: spot.y,
+            radius: 13,
+            cooldown: 0
+        });
+    }
+
+    function spawnYarnBall() {
+        if (items.length >= 2) return;
+        const spot = findFreeSpot(13, 95);
+        const yarnColors = ["#ff6b81", "#a29bfe", "#55efc4", "#ff9ff3"];
+        items.push({
+            x: spot.x,
+            y: spot.y,
+            radius: 12,
+            color: yarnColors[Math.floor(Math.random() * yarnColors.length)],
+            bobPhase: Math.random() * Math.PI * 2
+        });
+    }
+
+    function startMode(mode) {
+        gameMode = mode;
+        level = 1;
+        setupMatch(1);
+        overlay.style.display = 'none';
+        gameState = 'PLAYING';
+        lastTimestamp = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function setupMatch(lvl) {
+        level = lvl;
+        particles = [];
+        floatingTexts = [];
+        mice = [];
+        traps = [];
+        items = [];
+        itemSpawnTimer = 4;
+        caughtMiceTotal = 0;
+
+        const isVS = (gameMode === 'VS_AI' || gameMode === 'VS_2P');
+
+        if (isVS) {
+            timeRemaining = 90;
+            const selectedIdx = parseInt(vsRoomSelect.value, 10) || 0;
+            currentRoom = ROOM_TEMPLATES[selectedIdx];
+
+            const p1 = createCat(1, "Gato Naranja (J1)", "orange", 55, 465);
+            const p2Name = gameMode === 'VS_AI' ? "Gato Gris (IA)" : "Gato Gris (J2)";
+            const p2 = createCat(2, p2Name, "greyBlue", 745, 465);
+            cats = [p1, p2];
+
+            for (let i = 0; i < 3; i++) spawnTrap();
+            spawnYarnBall();
+
+            for (let i = 0; i < 7; i++) {
+                spawnSingleMouse(120);
+            }
+
+            controlsHintEl.innerHTML = gameMode === 'VS_AI'
+                ? `<b>Tú (Naranja):</b> W A S D / Flechas + <b>Espacio</b> (Impulso) &nbsp;|&nbsp; <b>Rival:</b> Gato Gris IA &nbsp;|&nbsp; Pausa: <b>P</b>`
+                : `<b>J1 (Naranja):</b> W A S D + <b>Espacio</b> &nbsp;|&nbsp; <b>J2 (Gris):</b> Flechas + <b>Enter</b> &nbsp;|&nbsp; Pausa: <b>P</b>`;
+        } else {
+            timeRemaining = 120;
+            targetMice = 5 + (level - 1) * 3;
+            currentRoom = ROOM_TEMPLATES[(level - 1) % ROOM_TEMPLATES.length];
+
+            const prevScore = (cats[0] && level > 1) ? cats[0].score : 0;
+            const p1 = createCat(1, "Gato Naranja", "orange", 400, 480);
+            p1.score = prevScore;
+            if (!isPositionFree(p1.x, p1.y, p1.radius)) {
+                p1.x = 55;
+                p1.y = 260;
+            }
+            cats = [p1];
+
+            const trapCount = Math.min(4, 1 + Math.floor(level / 2));
+            for (let i = 0; i < trapCount; i++) spawnTrap();
+            spawnYarnBall();
+
+            const baseMouseSpeed = 105 + (level - 1) * 12;
+            for (let i = 0; i < targetMice; i++) {
+                spawnSingleMouse(baseMouseSpeed);
+            }
+
+            controlsHintEl.innerHTML = `Mover: <b>W A S D</b> o <b>Flechas</b> &nbsp;|&nbsp; Impulso felino: <b>Barra Espaciadora</b> &nbsp;|&nbsp; Pausa: <b>P</b>`;
+        }
+
+        updateHUD();
+    }
+
+    function spawnParticles(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const spd = 40 + Math.random() * 120;
+            particles.push({
+                x, y,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd,
+                life: 0.35 + Math.random() * 0.25,
+                maxLife: 0.6,
+                color
+            });
+        }
+    }
+
+    // Ángulo más corto entre dos orientaciones para evitar giros bruscos/temblor
+    function lerpAngle(current, target, t) {
+        let diff = target - current;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        return current + diff * Math.min(1, t);
+    }
+
+    function updateAICat(aiCat, dt) {
+        if (aiCat.stunTimer > 0) return;
+
+        aiCat.aiRetargetTimer -= dt;
+        if (aiCat.aiOscillateTimer > 0) aiCat.aiOscillateTimer -= dt;
+
+        // Elegir mejor ratón priorizando valor y cercanía
+        let bestMouse = null;
+        let bestScore = -Infinity;
+        for (const m of mice) {
+            const d = Math.hypot(m.x - aiCat.x, m.y - aiCat.y);
+            const valuePriority = m.variant.points * 0.9 - d;
+            if (valuePriority > bestScore) {
+                bestScore = valuePriority;
+                bestMouse = m;
+            }
+        }
+
+        // Detectar si avanzó muy poco (atascado o forcejeando con un ratón arrinconado)
+        const movedDist = Math.hypot(aiCat.x - aiCat.aiLastX, aiCat.y - aiCat.aiLastY);
+        if (movedDist < 42 * dt) {
+            aiCat.aiStuckTimer += dt;
+        } else {
+            aiCat.aiStuckTimer = Math.max(0, aiCat.aiStuckTimer - dt * 1.5);
+        }
+        aiCat.aiLastX = aiCat.x;
+        aiCat.aiLastY = aiCat.y;
+
+        let desiredX = 0;
+        let desiredY = 0;
+
+        if (aiCat.aiStuckTimer > 0.28 || aiCat.aiOscillateTimer > 0) {
+            if (aiCat.aiOscillateTimer <= 0) {
+                // Elegir un ángulo de rodeo lateral/diagonal firme
+                const baseAngle = bestMouse
+                    ? Math.atan2(bestMouse.y - aiCat.y, bestMouse.x - aiCat.x)
+                    : aiCat.aiMoveAngle;
+                const side = Math.random() < 0.5 ? 1 : -1;
+                aiCat.aiWanderAngle = baseAngle + side * (Math.PI * 0.45 + Math.random() * 0.35);
+                aiCat.aiOscillateTimer = 0.55;
+                aiCat.aiStuckTimer = 0;
+            }
+            desiredX = Math.cos(aiCat.aiWanderAngle);
+            desiredY = Math.sin(aiCat.aiWanderAngle);
+        } else if (bestMouse) {
+            const dx = bestMouse.x - aiCat.x;
+            const dy = bestMouse.y - aiCat.y;
+            const distToMouse = Math.hypot(dx, dy) || 1;
+
+            // Si está muy cerca (< 26 px) de un ratón pegado a un borde/obstáculo, evitar oscilar
+            const leadFactor = distToMouse < 30 ? 0 : 0.1;
+            const targetX = bestMouse.x + bestMouse.vx * leadFactor;
+            const targetY = bestMouse.y + bestMouse.vy * leadFactor;
+
+            desiredX = targetX - aiCat.x;
+            desiredY = targetY - aiCat.y;
+
+            // Esquivar ratoneras activas cercanas
+            for (const t of traps) {
+                if (t.cooldown <= 0) {
+                    const distTrap = Math.hypot(t.x - aiCat.x, t.y - aiCat.y);
+                    if (distTrap < 46) {
+                        const awayAngle = Math.atan2(aiCat.y - t.y, aiCat.x - t.x);
+                        desiredX += Math.cos(awayAngle) * 140;
+                        desiredY += Math.sin(awayAngle) * 140;
+                    }
+                }
+            }
+
+            if (distToMouse > 75 && distToMouse < 145 && aiCat.dashCooldown <= 0) {
+                triggerDash(aiCat);
+            }
+        }
+
+        const len = Math.hypot(desiredX, desiredY);
+        if (len > 0.001) {
+            const normX = desiredX / len;
+            const normY = desiredY / len;
+
+            // Detectar inversión brusca de dirección (síntoma típico de temblor frente a un ratón/muro)
+            const dotPrev = normX * aiCat.aiLastDirX + normY * aiCat.aiLastDirY;
+            if (dotPrev < -0.65 && aiCat.aiOscillateTimer <= 0) {
+                aiCat.aiOscillateTimer = 0.4;
+                aiCat.aiWanderAngle = Math.atan2(normY, normX) + (Math.random() < 0.5 ? 1.1 : -1.1);
+            }
+            aiCat.aiLastDirX = normX;
+            aiCat.aiLastDirY = normY;
+
+            const targetAngle = Math.atan2(
+                aiCat.aiOscillateTimer > 0 ? Math.sin(aiCat.aiWanderAngle) : normY,
+                aiCat.aiOscillateTimer > 0 ? Math.cos(aiCat.aiWanderAngle) : normX
+            );
+
+            // Suavizado de giro para eliminar temblores
+            aiCat.aiMoveAngle = lerpAngle(aiCat.aiMoveAngle, targetAngle, dt * 11);
+
+            const moveX = Math.cos(aiCat.aiMoveAngle);
+            const moveY = Math.sin(aiCat.aiMoveAngle);
+
+            const boostMult = aiCat.boostTimer > 0 ? 1.28 : 1.0;
+            const slowMult = aiCat.slowed ? 0.65 : 1.0;
+            const aiSpeedFactor = 0.94;
+            const speed = (aiCat.dashTime > 0 ? aiCat.dashSpeed : aiCat.baseSpeed) * aiSpeedFactor * boostMult * slowMult;
+
+            aiCat.x += moveX * speed * dt;
+            aiCat.y += moveY * speed * dt;
+            aiCat.angle = aiCat.aiMoveAngle;
+            aiCat.tailPhase += dt * 14;
+        }
+    }
+
+    function updatePlayerCat(catObj, controlScheme, dt) {
+        if (catObj.stunTimer > 0) return;
+
+        let moveX = 0;
+        let moveY = 0;
+
+        if (controlScheme === 'BOTH') {
+            if (keys['ArrowUp'] || keys['KeyW']) moveY -= 1;
+            if (keys['ArrowDown'] || keys['KeyS']) moveY += 1;
+            if (keys['ArrowLeft'] || keys['KeyA']) moveX -= 1;
+            if (keys['ArrowRight'] || keys['KeyD']) moveX += 1;
+        } else if (controlScheme === 'WASD') {
+            if (keys['KeyW']) moveY -= 1;
+            if (keys['KeyS']) moveY += 1;
+            if (keys['KeyA']) moveX -= 1;
+            if (keys['KeyD']) moveX += 1;
+        } else if (controlScheme === 'ARROWS') {
+            if (keys['ArrowUp']) moveY -= 1;
+            if (keys['ArrowDown']) moveY += 1;
+            if (keys['ArrowLeft']) moveX -= 1;
+            if (keys['ArrowRight']) moveX += 1;
+        }
+
+        if (moveX !== 0 || moveY !== 0) {
+            const len = Math.hypot(moveX, moveY);
+            moveX /= len;
+            moveY /= len;
+
+            const boostMult = catObj.boostTimer > 0 ? 1.28 : 1.0;
+            const slowMult = catObj.slowed ? 0.65 : 1.0;
+            const currentSpeed = (catObj.dashTime > 0 ? catObj.dashSpeed : catObj.baseSpeed) * boostMult * slowMult;
+
+            catObj.x += moveX * currentSpeed * dt;
+            catObj.y += moveY * currentSpeed * dt;
+            catObj.angle = Math.atan2(moveY, moveX);
+            catObj.tailPhase += dt * 14;
+        } else {
+            catObj.tailPhase += dt * 4;
+        }
+    }
+
+    function update(dt) {
+        timeRemaining -= dt;
+        if (timeRemaining <= 0) {
+            timeRemaining = 0;
+            updateHUD();
+            if (gameMode === 'SOLO') {
+                triggerSoloGameOver();
+            } else {
+                triggerVSGameOver();
+            }
+            return;
+        }
+
+        itemSpawnTimer -= dt;
+        if (itemSpawnTimer <= 0) {
+            spawnYarnBall();
+            itemSpawnTimer = 9 + Math.random() * 4;
+        }
+
+        for (const c of cats) {
+            if (c.dashTime > 0) c.dashTime -= dt;
+            if (c.dashCooldown > 0) c.dashCooldown -= dt;
+            if (c.stunTimer > 0) c.stunTimer -= dt;
+            if (c.boostTimer > 0) c.boostTimer -= dt;
+
+            c.slowed = false;
+            for (const p of currentRoom.puddles) {
+                const dx = (c.x - p.x) / p.rx;
+                const dy = (c.y - p.y) / p.ry;
+                if (dx * dx + dy * dy <= 1.0) {
+                    c.slowed = true;
+                    break;
+                }
+            }
+        }
+
+        if (gameMode === 'SOLO') {
+            updatePlayerCat(cats[0], 'BOTH', dt);
+            resolveObstacleCollisions(cats[0]);
+        } else if (gameMode === 'VS_AI') {
+            updatePlayerCat(cats[0], 'BOTH', dt);
+            updateAICat(cats[1], dt);
+            resolveObstacleCollisions(cats[0]);
+            resolveObstacleCollisions(cats[1]);
+        } else if (gameMode === 'VS_2P') {
+            updatePlayerCat(cats[0], 'WASD', dt);
+            updatePlayerCat(cats[1], 'ARROWS', dt);
+            resolveObstacleCollisions(cats[0]);
+            resolveObstacleCollisions(cats[1]);
+        }
+
+        for (const t of traps) {
+            if (t.cooldown > 0) {
+                t.cooldown -= dt;
+                continue;
+            }
+            for (const c of cats) {
+                if (c.stunTimer <= 0 && Math.hypot(c.x - t.x, c.y - t.y) < c.radius + t.radius - 3) {
+                    t.cooldown = 6.5;
+                    c.stunTimer = 2.0;
+                    c.dashTime = 0;
+                    playSound('trap');
+                    spawnParticles(t.x, t.y, "#ff4757", 14);
+                    addFloatingText(c.x, c.y - 24, "¡ATURDIDO!", "#ff4757");
+                    break;
+                }
+            }
+        }
+
+        for (let i = items.length - 1; i >= 0; i--) {
+            const it = items[i];
+            it.bobPhase += dt * 5;
+            for (const c of cats) {
+                if (Math.hypot(c.x - it.x, c.y - it.y) < c.radius + it.radius) {
+                    items.splice(i, 1);
+                    c.boostTimer = 4.5;
+                    c.dashCooldown = 0;
+                    playSound('yarn');
+                    spawnParticles(it.x, it.y, it.color, 12);
+                    addFloatingText(c.x, c.y - 24, "¡TURBO LANA!", "#2ed573");
+                    break;
+                }
+            }
+        }
+
+        for (let i = mice.length - 1; i >= 0; i--) {
+            const m = mice[i];
+
+            let nearestCat = cats[0];
+            let minCatDist = Infinity;
+            for (const c of cats) {
+                const d = Math.hypot(m.x - c.x, m.y - c.y);
+                if (d < minCatDist) {
+                    minCatDist = d;
+                    nearestCat = c;
+                }
+            }
+
+            if (minCatDist < 140) {
+                m.panicking = true;
+                const fleeAngle = Math.atan2(m.y - nearestCat.y, m.x - nearestCat.x);
+                const panicSpeed = m.speed * 1.38;
+                m.vx = Math.cos(fleeAngle) * panicSpeed;
+                m.vy = Math.sin(fleeAngle) * panicSpeed;
+            } else {
+                m.panicking = false;
+                m.changeDirTimer -= dt;
+                if (m.changeDirTimer <= 0) {
+                    const newAngle = Math.atan2(m.vy, m.vx) + (Math.random() - 0.5) * 2.2;
+                    m.vx = Math.cos(newAngle) * m.speed;
+                    m.vy = Math.sin(newAngle) * m.speed;
+                    m.changeDirTimer = 0.8 + Math.random() * 1.8;
+                }
+            }
+
+            m.x += m.vx * dt;
+            m.y += m.vy * dt;
+            resolveObstacleCollisions(m);
+
+            for (const c of cats) {
+                if (Math.hypot(m.x - c.x, m.y - c.y) < c.radius + m.radius) {
+                    mice.splice(i, 1);
+                    c.caught++;
+                    caughtMiceTotal++;
+                    const earned = m.variant.points * (gameMode === 'SOLO' ? level : 1);
+                    c.score += earned;
+
+                    playSound(m.variantKey === 'golden' ? 'catch_gold' : 'catch');
+                    spawnParticles(m.x, m.y, m.variant.bodyColor, 14);
+                    addFloatingText(
+                        m.x,
+                        m.y - 14,
+                        `+${earned}`,
+                        m.variantKey === 'golden' ? '#fbc531' : (m.variantKey === 'speedy' ? '#74b9ff' : '#ffffff')
+                    );
+
+                    if (gameMode === 'SOLO') {
+                        if (caughtMiceTotal >= targetMice) {
+                            triggerSoloLevelClear();
+                            return;
+                        }
+                    } else {
+                        spawnSingleMouse(122);
+                    }
+                    break;
+                }
+            }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.life -= dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+            const ft = floatingTexts[i];
+            ft.y -= 32 * dt;
+            ft.life -= dt;
+            if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        updateHUD();
+    }
+
+    function updateHUD() {
+        const mins = Math.floor(timeRemaining / 60);
+        const secs = Math.floor(timeRemaining % 60);
+        timerDisplayEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        if (timeRemaining <= 15) {
+            timerDisplayEl.classList.add('timer-danger');
+        } else {
+            timerDisplayEl.classList.remove('timer-danger');
+        }
+
+        if (gameMode === 'SOLO') {
+            roomNameEl.textContent = `Nivel ${level}: ${currentRoom.name}`;
+            hudMiddleEl.innerHTML = `🐭 Ratones: <span class="badge">${caughtMiceTotal} / ${targetMice}</span>`;
+            hudScoresEl.innerHTML = `⭐ Puntos: <span class="badge p1-badge">${cats[0].score}</span>`;
+        } else {
+            const labelP2 = gameMode === 'VS_AI' ? 'IA' : 'J2';
+            roomNameEl.textContent = `VS: ${currentRoom.name}`;
+            hudMiddleEl.innerHTML = `🐭 En sala: <span class="badge">${mice.length}</span>`;
+            hudScoresEl.innerHTML = `
+                🟠 J1: <span class="badge p1-badge">${cats[0].score}</span>
+                🩶 ${labelP2}: <span class="badge p2-badge">${cats[1].score}</span>
+            `;
+        }
+    }
+
+    function triggerSoloLevelClear() {
+        gameState = 'LEVEL_CLEAR';
+        const timeBonus = Math.floor(timeRemaining) * 5;
+        cats[0].score += timeBonus;
+        updateHUD();
+        playSound('levelup');
+
+        const nextMice = 5 + level * 3;
+        const nextRoom = ROOM_TEMPLATES[level % ROOM_TEMPLATES.length].name;
+
+        overlayTitle.textContent = `🎉 ¡Nivel ${level} Completado!`;
+        overlayDesc.innerHTML = `
+            ¡Atrapaste todos los ratones en <b>${currentRoom.name}</b>!<br>
+            Bono por tiempo sobrante: <b>+${timeBonus} pts</b><br><br>
+            Siguiente reto: <b>Nivel ${level + 1} (${nextRoom})</b><br>
+            Deberás atrapar <b>${nextMice} ratones</b> en 2:00 minutos.
+        `;
+        legendBox.style.display = 'none';
+        roomSelectBox.style.display = 'none';
+        menuButtons.innerHTML = `
+            <button class="btn" onclick="nextSoloLevel()">➡️ Ir al Nivel ${level + 1}</button>
+            <button class="btn btn-secondary" onclick="showMainMenu()">🏠 Menú Principal</button>
+        `;
+        overlay.style.display = 'block';
+    }
+
+    function nextSoloLevel() {
+        setupMatch(level + 1);
+        overlay.style.display = 'none';
+        gameState = 'PLAYING';
+        lastTimestamp = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function triggerSoloGameOver() {
+        gameState = 'GAME_OVER';
+        playSound('gameover');
+        overlayTitle.textContent = "⏰ ¡Se acabó el tiempo!";
+        overlayDesc.innerHTML = `
+            Llegaste hasta el <b>Nivel ${level} (${currentRoom.name})</b>.<br>
+            Atrapaste <b>${caughtMiceTotal} de ${targetMice}</b> ratones.<br>
+            Puntuación total: <b>${cats[0].score} pts</b>
+        `;
+        legendBox.style.display = 'none';
+        roomSelectBox.style.display = 'none';
+        menuButtons.innerHTML = `
+            <button class="btn" onclick="startMode('SOLO')">🔄 Jugar de Nuevo</button>
+            <button class="btn btn-secondary" onclick="showMainMenu()">🏠 Menú Principal</button>
+        `;
+        overlay.style.display = 'block';
+    }
+
+    function triggerVSGameOver() {
+        gameState = 'GAME_OVER';
+        const p1 = cats[0];
+        const p2 = cats[1];
+
+        let titleText = "";
+        if (p1.score > p2.score) {
+            titleText = `🏆 ¡Gana ${p1.name}!`;
+            playSound('levelup');
+        } else if (p2.score > p1.score) {
+            titleText = `🏆 ¡Gana ${p2.name}!`;
+            playSound(gameMode === 'VS_AI' ? 'gameover' : 'levelup');
+        } else {
+            titleText = "🤝 ¡Empate Felino!";
+            playSound('levelup');
+        }
+
+        overlayTitle.textContent = titleText;
+        overlayDesc.innerHTML = `
+            Resultados tras <b>01:30 minutos</b> en <b>${currentRoom.name}</b>:<br><br>
+            🟠 <b>${p1.name}:</b> ${p1.score} pts (${p1.caught} ratones)<br>
+            🩶 <b>${p2.name}:</b> ${p2.score} pts (${p2.caught} ratones)
+        `;
+        legendBox.style.display = 'none';
+        roomSelectBox.style.display = 'flex';
+        menuButtons.innerHTML = `
+            <button class="btn" onclick="startMode('${gameMode}')">🔄 Revancha</button>
+            <button class="btn btn-secondary" onclick="showMainMenu()">🏠 Menú Principal</button>
+        `;
+        overlay.style.display = 'block';
+    }
+
+    function drawFurnitureDetails(obs) {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.2)";
+        ctx.fillRect(obs.x + 4, obs.y + 5, obs.w, obs.h);
+
+        ctx.fillStyle = obs.color;
+        ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#2d3436";
+        ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+
+        if (obs.type === "stove") {
+            ctx.fillStyle = "#2d3436";
+            [
+                [obs.x + 55, obs.y + 20], [obs.x + 95, obs.y + 20],
+                [obs.x + 55, obs.y + 40], [obs.x + 95, obs.y + 40]
+            ].forEach(([bx, by]) => {
+                ctx.beginPath();
+                ctx.arc(bx, by, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = "#e74c3c";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            });
+        } else if (obs.type === "sink") {
+            ctx.fillStyle = "#ecf0f1";
+            ctx.fillRect(obs.x + 45, obs.y + 14, 70, 30);
+            ctx.strokeStyle = "#2d3436";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obs.x + 45, obs.y + 14, 70, 30);
+        } else if (obs.type === "dining") {
+            ctx.fillStyle = "#fff8eb";
+            ctx.fillRect(obs.x + 18, obs.y + 16, obs.w - 36, obs.h - 32);
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(obs.x + obs.w * 0.35, obs.y + obs.h * 0.5, 11, 0, Math.PI * 2);
+            ctx.arc(obs.x + obs.w * 0.65, obs.y + obs.h * 0.5, 11, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (obs.type === "sofa") {
+            ctx.fillStyle = obs.accent;
+            ctx.fillRect(obs.x + 12, obs.y + 14, obs.w - 24, obs.h - 24);
+            ctx.strokeStyle = "#2d3436";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obs.x + 12, obs.y + 14, obs.w - 24, obs.h - 24);
+        } else if (obs.type === "sofa_v") {
+            ctx.fillStyle = obs.accent;
+            ctx.fillRect(obs.x + 14, obs.y + 12, obs.w - 24, obs.h - 24);
+            ctx.strokeStyle = "#2d3436";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(obs.x + 14, obs.y + 12, obs.w - 24, obs.h - 24);
+        } else if (obs.type === "bed") {
+            ctx.fillStyle = "#ecf0f1";
+            ctx.fillRect(obs.x + 12, obs.y + 52, obs.w - 24, obs.h - 62);
+            ctx.fillStyle = obs.accent;
+            ctx.fillRect(obs.x + 24, obs.y + 14, 80, 30);
+            ctx.fillRect(obs.x + obs.w - 104, obs.y + 14, 80, 30);
+        } else if (obs.type === "plant") {
+            ctx.fillStyle = obs.accent;
+            ctx.beginPath();
+            ctx.arc(obs.x + obs.w / 2, obs.y + obs.h / 2, 18, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (obs.type === "trashcan") {
+            const cx = obs.x + obs.w / 2;
+            const cy = obs.y + obs.h / 2;
+            ctx.fillStyle = obs.accent;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#2d3436";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = "#2d3436";
+            ctx.fillRect(cx - 8, cy - 3, 16, 6);
+        } else if (obs.type === "crates" || obs.type === "dumpster") {
+            ctx.strokeStyle = "#2d3436";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(obs.x + 8, obs.y + 8);
+            ctx.lineTo(obs.x + obs.w - 8, obs.y + obs.h - 8);
+            ctx.moveTo(obs.x + obs.w - 8, obs.y + 8);
+            ctx.lineTo(obs.x + 8, obs.y + obs.h - 8);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = "rgba(255,255,255,0.92)";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.strokeStyle = "rgba(0,0,0,0.6)";
+        ctx.lineWidth = 3;
+        ctx.strokeText(obs.label, obs.x + obs.w / 2, obs.y + obs.h - 10);
+        ctx.fillText(obs.label, obs.x + obs.w / 2, obs.y + obs.h - 10);
+
+        ctx.restore();
+    }
+
+    function drawTrap(t) {
+        ctx.save();
+        ctx.translate(t.x, t.y);
+        ctx.globalAlpha = t.cooldown > 0 ? 0.35 : 1.0;
+
+        ctx.fillStyle = "#d35400";
+        ctx.fillRect(-13, -9, 26, 18);
+        ctx.strokeStyle = "#2d3436";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-13, -9, 26, 18);
+
+        ctx.strokeStyle = t.cooldown > 0 ? "#7f8c8d" : "#dfe6e9";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, -Math.PI * 0.6, Math.PI * 0.6);
+        ctx.stroke();
+
+        if (t.cooldown <= 0) {
+            ctx.fillStyle = "#f1c40f";
+            ctx.beginPath();
+            ctx.moveTo(3, -4);
+            ctx.lineTo(10, 0);
+            ctx.lineTo(3, 4);
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function drawYarnBall(it) {
+        ctx.save();
+        const offsetY = Math.sin(it.bobPhase) * 3;
+        ctx.translate(it.x, it.y + offsetY);
+
+        ctx.fillStyle = "rgba(0,0,0,0.2)";
+        ctx.beginPath();
+        ctx.ellipse(0, 12 - offsetY, 10, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = it.color;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(8, 6);
+        ctx.quadraticCurveTo(16, 12, 20, 6);
+        ctx.stroke();
+
+        ctx.fillStyle = it.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, it.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#2d3436";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(255,255,255,0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(-2, -2, 7, 0.2, 2.5);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(2, 2, 7, 3.2, 5.6);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function drawCat(catObj) {
+        const pal = catObj.pal;
+        ctx.save();
+        ctx.translate(catObj.x, catObj.y);
+
+        if (catObj.boostTimer > 0) {
+            ctx.strokeStyle = "rgba(46, 213, 115, 0.7)";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(0, 0, 23 + Math.sin(performance.now() * 0.02) * 2, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.fillStyle = "rgba(0,0,0,0.22)";
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 16, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (gameMode !== 'SOLO') {
+            ctx.fillStyle = "rgba(30, 39, 46, 0.82)";
+            ctx.fillRect(-18, -36, 36, 14);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const tag = catObj.id === 1 ? "J1" : (gameMode === 'VS_AI' ? "IA" : "J2");
+            ctx.fillText(tag, 0, -29);
+        }
+
+        if (catObj.dashCooldown > 0) {
+            const pct = 1 - (catObj.dashCooldown / 1.25);
+            ctx.fillStyle = "rgba(0,0,0,0.45)";
+            ctx.fillRect(-16, 23, 32, 4);
+            ctx.fillStyle = pal.dash;
+            ctx.fillRect(-16, 23, 32 * pct, 4);
+        }
+
+        ctx.save();
+        ctx.rotate(catObj.angle);
+
+        const tailWag = Math.sin(catObj.tailPhase) * 8;
+        ctx.beginPath();
+        ctx.moveTo(-13, 0);
+        ctx.quadraticCurveTo(-25, tailWag, -34, tailWag * 1.2);
+        ctx.strokeStyle = "#2d3436";
+        ctx.lineWidth = 8;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-13, 0);
+        ctx.quadraticCurveTo(-25, tailWag, -34, tailWag * 1.2);
+        ctx.strokeStyle = pal.fur;
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(-34, tailWag * 1.2, 3, 0, Math.PI * 2);
+        ctx.fillStyle = pal.belly;
+        ctx.fill();
+
+        ctx.fillStyle = catObj.dashTime > 0 ? pal.dash : pal.fur;
+        ctx.beginPath();
+        ctx.ellipse(-2, 0, 16, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#2d3436";
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.stripe;
+        ctx.lineWidth = 2.2;
+        [-8, -2, 4].forEach(sx => {
+            ctx.beginPath();
+            ctx.moveTo(sx, -10);
+            ctx.lineTo(sx - 2, -4);
+            ctx.moveTo(sx, 10);
+            ctx.lineTo(sx - 2, 4);
+            ctx.stroke();
+        });
+
+        ctx.save();
+        ctx.translate(6, 0);
+
+        [[-1, -13, -7], [-1, 13, 7]].forEach(([ox, oy, innerY]) => {
+            ctx.fillStyle = pal.fur;
+            ctx.beginPath();
+            ctx.moveTo(ox - 5, oy * 0.65);
+            ctx.lineTo(ox + 7, oy);
+            ctx.lineTo(ox + 5, oy * 0.25);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = "#2d3436";
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+
+            ctx.fillStyle = pal.earInner;
+            ctx.beginPath();
+            ctx.arc(ox + 2, innerY, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+        });
+
+        ctx.fillStyle = catObj.dashTime > 0 ? pal.dash : pal.fur;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#2d3436";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        ctx.fillStyle = pal.belly;
+        ctx.beginPath();
+        ctx.ellipse(5, 0, 6.5, 8.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        [4.5].forEach(ex => {
+            [-4.5, 4.5].forEach(ey => {
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(ex, ey, 3.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = pal.eye;
+                ctx.beginPath();
+                ctx.arc(ex + 0.5, ey, 2.7, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#1e272e";
+                ctx.beginPath();
+                ctx.arc(ex + 1, ey, 1.4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(ex + 1.5, ey - 1, 0.9, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        });
+
+        ctx.fillStyle = "#ff6b81";
+        ctx.beginPath();
+        ctx.arc(10.5, 0, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#2d3436";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(8, -6); ctx.lineTo(16, -10);
+        ctx.moveTo(8, 6);  ctx.lineTo(16, 10);
+        ctx.stroke();
+
+        ctx.restore();
+        ctx.restore();
+
+        if (catObj.stunTimer > 0) {
+            const t = performance.now() * 0.008;
+            for (let s = 0; s < 3; s++) {
+                const ang = t + (s * Math.PI * 2) / 3;
+                const sx = Math.cos(ang) * 16;
+                const sy = Math.sin(ang) * 7 - 18;
+                ctx.fillStyle = "#fbc531";
+                ctx.beginPath();
+                ctx.arc(sx, sy, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        ctx.restore();
+    }
+
+    function drawMouse(m) {
+        const angle = Math.atan2(m.vy, m.vx);
+        const v = m.variant;
+        ctx.save();
+        ctx.translate(m.x, m.y);
+
+        if (m.variantKey === 'golden') {
+            ctx.fillStyle = "rgba(241, 196, 15, 0.28)";
+            ctx.beginPath();
+            ctx.arc(0, 0, 17 + Math.sin(performance.now() * 0.015) * 3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.rotate(angle);
+
+        ctx.fillStyle = "rgba(0,0,0,0.16)";
+        ctx.beginPath();
+        ctx.ellipse(0, 7, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.quadraticCurveTo(-18, Math.sin(performance.now() * 0.022) * 6, -24, -2);
+        ctx.strokeStyle = "#2d3436";
+        ctx.lineWidth = 4;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-9, 0);
+        ctx.quadraticCurveTo(-18, Math.sin(performance.now() * 0.022) * 6, -24, -2);
+        ctx.strokeStyle = v.earColor;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        ctx.fillStyle = m.panicking ? v.panicColor : v.bodyColor;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, m.radius + 1.5, m.radius - 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = "#2d3436";
+        ctx.stroke();
+
+        [4.5, -5.5].forEach((ey) => {
+            ctx.fillStyle = v.earColor;
+            ctx.beginPath();
+            ctx.arc(3.5, ey, 3.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = "#2d3436";
+            ctx.stroke();
+        });
+
+        ctx.fillStyle = "#1e272e";
+        ctx.beginPath();
+        ctx.arc(7, -3.2, 2, 0, Math.PI * 2);
+        ctx.arc(7, 3.2, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#2d3436";
+        ctx.beginPath();
+        ctx.arc(11.5, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#2d3436";
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(10, -2.5); ctx.lineTo(16, -6);
+        ctx.moveTo(10, 2.5);  ctx.lineTo(16, 6);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function draw() {
+        const ts = currentRoom.tileSize;
+        for (let y = 0; y < canvas.height; y += ts) {
+            for (let x = 0; x < canvas.width; x += ts) {
+                const isEven = ((x / ts) + (y / ts)) % 2 === 0;
+                ctx.fillStyle = isEven ? currentRoom.floorColor1 : currentRoom.floorColor2;
+                ctx.fillRect(x, y, ts, ts);
+
+                if (currentRoom.floorType === "wood") {
+                    ctx.strokeStyle = "rgba(92, 64, 51, 0.14)";
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x, y + ts / 2);
+                    ctx.lineTo(x + ts, y + ts / 2);
+                    ctx.stroke();
+                } else if (currentRoom.floorType === "cobble") {
+                    ctx.strokeStyle = "rgba(0, 0, 0, 0.22)";
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeRect(x + 2, y + 2, ts - 4, ts - 4);
+                } else {
+                    ctx.strokeStyle = "rgba(0, 0, 0, 0.06)";
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(x, y, ts, ts);
+                }
+            }
+        }
+
+        for (const p of currentRoom.puddles) {
+            ctx.fillStyle = "rgba(52, 152, 219, 0.45)";
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, p.rx, p.ry, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(41, 128, 185, 0.7)";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = currentRoom.wallBorder;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, canvas.width - 8, canvas.height - 8);
+
+        for (const t of traps) drawTrap(t);
+        for (const it of items) drawYarnBall(it);
+
+        for (const obs of currentRoom.obstacles) {
+            drawFurnitureDetails(obs);
+        }
+
+        for (const m of mice) {
+            drawMouse(m);
+        }
+
+        for (const c of cats) {
+            drawCat(c);
+        }
+
+        for (const p of particles) {
+            ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const ft of floatingTexts) {
+            ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+            ctx.font = "bold 14px sans-serif";
+            ctx.textAlign = "center";
+            ctx.strokeStyle = "#1e272e";
+            ctx.lineWidth = 3;
+            ctx.strokeText(ft.text, ft.x, ft.y);
+            ctx.fillStyle = ft.color;
+            ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function gameLoop(timestamp) {
+        if (gameState !== 'PLAYING') return;
+
+        const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+        lastTimestamp = timestamp;
+
+        update(dt);
+        draw();
+
+        if (gameState === 'PLAYING') {
+            requestAnimationFrame(gameLoop);
+        }
+    }
+
+    setupMatch(1);
+    draw();
+</script>
+</body>
+</html>
